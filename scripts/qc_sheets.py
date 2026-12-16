@@ -6,6 +6,8 @@ out like the plate, with the outline that was saved for every well.
 
 Writes <root>/results/manual/qc/<date>_plate_<N>.jpg. Label colours: black = measured,
 red = can't measure, orange = planted but 0, grey = empty well or not reviewed.
+In male wells only the largest clump counts (orange outline, the rest grey) if
+MALES_LARGEST_ONLY is True in settings.py.
 """
 import argparse
 import sys
@@ -29,14 +31,17 @@ FONT = font_manager.findfont("DejaVu Sans")
 
 def tile(job):
     """Photo of one well with its saved outline, at contact-sheet size."""
-    path, date, plate, well, draw = job
+    path, date, plate, well, draw, male = job
     _, small, auto = mg.segment(path)
     if draw:
         f = MAN / "edits" / date / f"plate_{plate}" / f"{well}.png"
         edit = np.asarray(Image.open(f)) if f.exists() else np.zeros(auto.shape, np.uint8)
         m = ((auto | (edit == 1)) & (edit != 2)).astype(np.uint8)
-        cs, _ = cv2.findContours(m, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
-        small = cv2.drawContours(small.copy(), cs, -1, (255, 115, 0), 2)
+        counted = mg.largest_piece(m).astype(np.uint8) if male else m
+        small = small.copy()
+        for part, colour in ((m - counted, (130, 130, 130)), (counted, (255, 115, 0))):
+            cs, _ = cv2.findContours(part, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+            cv2.drawContours(small, cs, -1, colour, 2)
     return cv2.resize(small, (TW, TH), interpolation=cv2.INTER_AREA)
 
 
@@ -55,6 +60,7 @@ def main():
     paths, _ = mg.drop_duplicates(sorted(
         p for p in (ROOT / "Microscope images").glob("*/*/*")
         if mg.PLATE_DIR_RE.match(p.parent.name) and mg.IMG_RE.search(p.name)))
+    males = mg.male_wells()
     plates = {}
     for p in paths:
         m = mg.IMG_RE.search(p.name)
@@ -68,7 +74,8 @@ def main():
             for n, p in wells.items():
                 w = mg.well_name(n)
                 x = done.get((date, plate, w))
-                jobs.append((p, date, plate, w, x is not None and x.status != "cant_measure"))
+                jobs.append((p, date, plate, w, x is not None and x.status != "cant_measure",
+                             (plate, w) in males))
             tiles = dict(zip(wells, pool.map(tile, jobs)))
             sheet = Image.new("RGB", (LEFT + 12 * TW, TOP + 8 * (TH + PAD)), "white")
             d = ImageDraw.Draw(sheet)
@@ -85,9 +92,10 @@ def main():
                     text, col = "can't measure", "#C00000"
                     count["blank"] += c is not None
                 else:
-                    text = f"{x.total_mm2:.2f} mm²"
-                    col = "#888888" if c is None else "#D97700" if x.total_mm2 == 0 else "#000000"
-                    count["measured"] += c is not None and x.total_mm2 > 0
+                    area = x.largest_mm2 if (plate, w) in males else x.total_mm2
+                    text = f"{area:.2f} mm²"
+                    col = "#888888" if c is None else "#D97700" if area == 0 else "#000000"
+                    count["measured"] += c is not None and area > 0
                 if n in tiles:
                     sheet.paste(Image.fromarray(tiles[n]), (x0, y0 + PAD))
                 d.rectangle([x0, y0 + PAD, x0 + TW - 1, y0 + PAD + TH - 1],

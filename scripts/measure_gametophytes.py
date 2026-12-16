@@ -38,6 +38,10 @@ How a clump is found
   area_mm2     dark-pixel area (loose filaments add little; gaps inside the
                clump are not counted)
   outline_mm2  area inside the outline of each piece (gaps filled)
+  largest_mm2  area of the largest connected piece
+  counted_mm2  the area used for growth: the largest piece only in male wells
+               if MALES_LARGEST_ONLY is True (settings.py), otherwise all pieces.
+               Sex comes from the workbook's "Plates - list" sheet.
 
 Scale: BAR_UM / BAR_PX in settings.py.
 
@@ -93,6 +97,24 @@ def well_name(n):
 
 def folder_date(name):
     return datetime.strptime(name, "%d%m%y")
+
+
+def male_wells():
+    """(plate, well) of every male culture; empty when the rule is off."""
+    if not cfg.MALES_LARGEST_ONLY:
+        return set()
+    if not cfg.WORKBOOK.exists():
+        print(f"NOTE no workbook {cfg.WORKBOOK}: sex unknown, so every piece is counted in every well")
+        return set()
+    d = pd.read_excel(cfg.WORKBOOK, sheet_name="Plates - list").dropna(subset=["Plate ID", "Well ID"])
+    d = d[d["Culture - sex"].astype(str).str.strip().str.lower().isin(["male", "m", "\u2642"])]
+    return set(zip(d["Plate ID"].astype(int), d["Well ID"]))
+
+
+def largest_piece(mask):
+    """Only the largest 8-connected piece of a mask."""
+    n, lab, st, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)
+    return lab == 1 + int(np.argmax(st[1:, 4])) if n > 1 else mask.astype(bool)
 
 
 # --------------------------------------------------------------- images ----
@@ -190,11 +212,16 @@ def segment(path):
     return res, small, mask
 
 
-def _measure_one(p):
+def _measure_one(job):
+    p, males = job
     m = IMG_RE.search(p.name)
     res, small, mask = segment(p)
+    male = (int(m.group(1)), well_name(m.group(2))) in males
+    counted = largest_piece(mask) if male else mask
+    res["counted_mm2"] = counted.sum() * PX_UM2 / 1e6
     thumb = small.copy()
-    thumb[mask] = (0.45 * thumb[mask] + 0.55 * np.array([255, 110, 0])).astype(np.uint8)
+    for part, colour in ((counted, (255, 110, 0)), (mask & ~counted, (150, 150, 150))):
+        thumb[part] = (0.45 * thumb[part] + 0.55 * np.array(colour)).astype(np.uint8)
     thumb = cv2.resize(thumb, (308, 257), interpolation=cv2.INTER_AREA)
     row = dict(date_folder=p.parent.parent.name, plate=int(m.group(1)),
                well_n=int(m.group(2)), well=well_name(m.group(2)),
@@ -212,7 +239,7 @@ def contact_sheet(rows, thumbs, out):
         x, y = (n % 12) * tw, (n // 12) * (th + pad)
         sheet.paste(Image.fromarray(t), (x, y + pad))
         col = (200, 0, 0) if r["flags"] else (0, 0, 0)
-        d.text((x + 4, y + 3), f"{r['well']}  {r['area_mm2']:.3f} mm2", fill=col)
+        d.text((x + 4, y + 3), f"{r['well']}  {r['counted_mm2']:.3f} mm2", fill=col)
     sheet.save(out, quality=80)
 
 
@@ -247,8 +274,9 @@ def measure_images(root, out):
                    if PLATE_DIR_RE.match(p.parent.name) and IMG_RE.search(p.name))
     paths, dups = drop_duplicates(paths)
     print(f"{len(paths)} images")
+    males = male_wells()
     with Pool() as pool:
-        res = pool.map(_measure_one, paths, chunksize=8)
+        res = pool.map(_measure_one, [(p, males) for p in paths], chunksize=8)
     rows = [r for r, _ in res]
     qc = out / "qc"
     qc.mkdir(parents=True, exist_ok=True)
@@ -318,15 +346,15 @@ def growth(df):
     for a, b in zip(dates[:-1], dates[1:]):
         e = df[df.date == a].set_index(["plate", "well"])
         l = df[df.date == b].set_index(["plate", "well"])
-        j = e[["area_mm2", "date_folder"]].merge(
-            l[["area_mm2", "date_folder"]], left_index=True, right_index=True,
-            suffixes=("_early", "_late"))
+        cols = ["area_mm2", "counted_mm2", "date_folder"]
+        j = e[cols].merge(l[cols], left_index=True, right_index=True,
+                          suffixes=("_early", "_late"))
         days = (pd.Timestamp(b) - pd.Timestamp(a)).days
         j["days"] = days
-        j["rgr_per_day"] = (np.log(j.area_mm2_late + EPS)
-                            - np.log(j.area_mm2_early + EPS)) / days
-        j["rgr_reliable"] = ((j.area_mm2_early >= MIN_AREA_MM2)
-                             & (j.area_mm2_late >= MIN_AREA_MM2))
+        j["rgr_per_day"] = (np.log(j.counted_mm2_late + EPS)
+                            - np.log(j.counted_mm2_early + EPS)) / days
+        j["rgr_reliable"] = ((j.counted_mm2_early >= MIN_AREA_MM2)
+                             & (j.counted_mm2_late >= MIN_AREA_MM2))
         out.append(j.reset_index())
     return pd.concat(out) if out else pd.DataFrame()
 

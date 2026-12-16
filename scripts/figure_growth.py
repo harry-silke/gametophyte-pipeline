@@ -4,7 +4,8 @@ settings.py.
     python scripts/figure_growth.py
 
 Reads results/manual/gametophyte_reviewed.csv and the workbook's plate list,
-keeps planted wells measured on both dates with area >= MIN_AREA_MM2, and writes
+counts the largest clump only in male wells if MALES_LARGEST_ONLY is True, keeps
+planted wells measured on both dates with area >= MIN_AREA_MM2, and writes
 results/manual/growth/ : growth_per_well.csv, growth_by_site.csv,
 growth_figure.png.
 """
@@ -21,6 +22,7 @@ import statsmodels.formula.api as smf
 from matplotlib import font_manager
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # for settings.py
+import measure_gametophytes as mg  # noqa: E402
 from settings import DAYS, EARLY, LATE, MIN_AREA_MM2 as MIN_MM2, ROOT, WORKBOOK, label  # noqa: E402
 
 BLUE, INK, MUTED, GRID = "#257de0", "#191919", "#666666", "#e4e4e4"
@@ -30,8 +32,11 @@ POS_ORDER = ["Inner", "Row A", "Column 1", "Column 12", "Row H"]
 def load(root):
     r = pd.read_csv(root / "results/manual/gametophyte_reviewed.csv", dtype={"date_folder": str})
     r["date_folder"] = r.date_folder.str.zfill(6)
-    r = r[r.status != "cant_measure"]
-    w = r.pivot_table(index=["plate", "well"], columns="date_folder", values="total_mm2")
+    r = r[r.status != "cant_measure"].copy()
+    males = mg.male_wells()
+    male = [(p, x) in males for p, x in zip(r.plate, r.well)]
+    r["counted_mm2"] = np.where(male, r.largest_mm2, r.total_mm2)
+    w = r.pivot_table(index=["plate", "well"], columns="date_folder", values="counted_mm2")
     w = w.rename(columns={EARLY: "early_mm2", LATE: "late_mm2"}).reset_index()
     d = pd.read_excel(WORKBOOK, sheet_name="Plates - list")
     d = d[["Site ID", "Culture ID", "Plate ID", "Well ID", "Culture - sex"]]

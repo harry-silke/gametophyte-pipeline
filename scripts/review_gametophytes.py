@@ -46,6 +46,9 @@ starts at the first well with an unreviewed time point.
 Areas: total = all outlined pixels; largest = the largest connected piece
 (8-connected), both in mm2 at the measurement scale (1/4 size).
 
+Male wells: if MALES_LARGEST_ONLY is True (settings.py), only the largest clump
+counts. It is shown in orange and the other pieces in grey; both areas are saved.
+
 Saved in <root>/results/manual/:
     review_log.csv              every save (history, who and when)
     gametophyte_reviewed.csv    latest result per well
@@ -201,21 +204,27 @@ class Panel:
     # ------------------------------------------------------------- draw ----
     def draw(self, show_ov, latest):
         m = self.mask()
+        male = self.k[1:] in self.rev.males
         h, w = m.shape
         ov = np.zeros((h, w, 4), np.float32)
         if show_ov:
             ov[m] = (1.0, 0.45, 0.0, 0.45)
+            if male:
+                ov[m & ~mg.largest_piece(m)] = (0.5, 0.5, 0.5, 0.45)
             ov[self.edit == 2] = (0.1, 0.4, 1.0, 0.30)
             if self.pending is not None:
                 ov[self.pending & m] = (1.0, 0.9, 0.0, 0.55)
             # outline, so the tissue edge stays visible
             edge = m & ~cv2.erode(m.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
             ov[edge] = (1.0, 0.25, 0.0, 1.0)
+            if male:
+                ov[edge & ~mg.largest_piece(m)] = (0.35, 0.35, 0.35, 1.0)
         self.ov.set_data(ov)
         tot, big, n = areas(m)
         prev = latest.get(self.k)
         done = f"reviewed by {prev['reviewer']}" if prev else "not reviewed"
         status = "CAN'T MEASURE" + (f" ({self.reason})" if self.reason else "") if self.cant \
+            else f"MALE, counted: largest clump {big:.3f} mm²   (all {n} pieces {tot:.3f})" if male \
             else f"total {tot:.3f} mm²   largest {big:.3f} mm²   ({n} pieces)"
         add, rem, pct = edit_stats(self.auto, m)
         self.ax.set_title(
@@ -234,6 +243,7 @@ class Reviewer:
         self.plt, self.Lasso = plt, LassoSelector
         self.groups, self.paths, self.name, self.i = groups, paths, name, start_i
         self.culture = culture
+        self.males = mg.male_wells()
         self.out = root / "results" / "manual"
         (self.out / "edits").mkdir(parents=True, exist_ok=True)
         self.log = self.out / "review_log.csv"

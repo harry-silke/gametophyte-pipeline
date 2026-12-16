@@ -96,6 +96,7 @@ This is the only file you need to change:
 | `DARK` | how much darker than the background counts as gametophyte |
 | `MIN_PIECE_MM2` | smaller pieces are ignored as debris |
 | `MIN_AREA_MM2` | smallest area used for growth rates |
+| `MALES_LARGEST_ONLY` | `True`: count only the largest clump in male wells. `False`: count every piece in every well |
 
 **`BAR_PX` matters most: if it is wrong, every area is wrong.** Measure your scale bar in
 ImageJ or any image editor, on a full-size photo.
@@ -180,6 +181,18 @@ Everything is written to `results/` in your data folder. Your photos are never c
 
 Growth rate per day in `manual/growth/` is `ln(area on date 2 / area on date 1) / days`, for
 wells of at least `MIN_AREA_MM2` on both dates.
+
+### Males: largest clump only
+
+Male gametophytes often grow as one compact clump, while females spread out. So in
+wells listed as `male` (or `m`, `♂`) in the workbook, only the largest clump in each
+photo is counted. It is drawn in orange and the other pieces in grey. Female wells, and
+any other wells, count every piece. Both areas are always saved, as `total_mm2` and
+`largest_mm2`. To count every piece in every well, set `MALES_LARGEST_ONLY = False`.
+
+This means male and female **areas** are not measured the same way, so say so when you
+report them. Check male wells where a clump split or joined between dates: the largest
+clump can then change size without any growth.
 
 ## If something goes wrong
 
