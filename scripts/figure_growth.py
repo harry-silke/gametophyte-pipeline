@@ -1,7 +1,7 @@
 """Growth figure from the manually reviewed areas at the two dates in
 settings.py.
 
-    python figure_growth.py
+    python scripts/figure_growth.py
 
 Reads results/manual/gametophyte_reviewed.csv and the workbook's plate list,
 keeps planted wells measured on both dates with area >= MIN_AREA_MM2, and writes
@@ -9,6 +9,7 @@ results/manual/growth/ : growth_per_well.csv, growth_by_site.csv,
 growth_figure.png.
 """
 import argparse
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -19,7 +20,8 @@ import pandas as pd
 import statsmodels.formula.api as smf
 from matplotlib import font_manager
 
-from settings import DAYS, EARLY, LATE, MIN_AREA_MM2 as MIN_MM2, ROOT, WORKBOOK, label
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # for settings.py
+from settings import DAYS, EARLY, LATE, MIN_AREA_MM2 as MIN_MM2, ROOT, WORKBOOK, label  # noqa: E402
 
 BLUE, INK, MUTED, GRID = "#257de0", "#191919", "#666666", "#e4e4e4"
 POS_ORDER = ["Inner", "Row A", "Column 1", "Column 12", "Row H"]

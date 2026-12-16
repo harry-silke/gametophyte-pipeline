@@ -4,6 +4,27 @@ Measures how much kelp gametophytes grow in 96-well plates, from brightfield
 microscope photos. It outlines the gametophyte in every well, lets you check and
 fix each outline by hand with the two dates side by side, and plots growth.
 
+## What's in here
+
+```
+settings.py                   the only file you need to edit
+workbook_template.xlsx        copy this and list your cultures
+requirements.txt              Python packages to install
+scripts/                      the pipeline, in the order you run it
+  check_setup.py                1. check settings, photos and workbook
+  measure_gametophytes.py       2. outline and measure every well automatically
+  review_gametophytes.py        3. check and fix the outlines by hand
+  qc_sheets.py                  4. draw each plate with the saved outlines
+  recheck_sheets.py             5. list and draw wells with no usable area
+  figure_growth.py              6. growth per well, per site and as a figure
+extras/                       optional
+  make_example.py               made-up photos to practise on
+  threshold_sweep.py            test different darkness settings
+  review_worth.py               compare your outlines with the automatic ones
+```
+
+Run every command from the main folder, the one with `settings.py` in it.
+
 ## How to use
 
 ### 1. Install
@@ -23,11 +44,11 @@ Next time, you only need the `activate` line.
 This takes a few minutes and shows you what to expect before you use your own photos.
 
 ```bash
-python make_example.py
+python extras/make_example.py
 export GAMETOPHYTE_ROOT=example GAMETOPHYTE_WORKBOOK=example/workbook.xlsx
-python check_setup.py
-python measure_gametophytes.py
-python review_gametophytes.py      # press Enter to accept a well, q to quit
+python scripts/check_setup.py
+python scripts/measure_gametophytes.py
+python scripts/review_gametophytes.py      # press Enter to accept a well, q to quit
 ```
 
 In Windows PowerShell, replace the `export` line with
@@ -37,7 +58,7 @@ Open a new terminal (and activate again) before using your own data.
 ### 3. Arrange your photos
 
 One photo per well, in folders named by date (`DDMMYY`) and plate. Put them in a folder
-called `data` next to the scripts, or anywhere else and set `ROOT` in step 5.
+called `data` next to `settings.py`, or anywhere else and set `ROOT` in step 5.
 
 ```
 data/
@@ -82,7 +103,7 @@ ImageJ or any image editor, on a full-size photo.
 ### 6. Check your setup
 
 ```bash
-python check_setup.py
+python scripts/check_setup.py
 ```
 
 Fix anything marked `FIX`. Then open `results/scale_check.jpg` in your data folder: the
@@ -91,7 +112,7 @@ green line should be exactly as long as your scale bar, and the blue box should 
 ### 7. Measure every well automatically
 
 ```bash
-python measure_gametophytes.py
+python scripts/measure_gametophytes.py
 ```
 
 Look through `results/qc/`: one sheet per plate, with the gametophyte in orange and a red
@@ -100,7 +121,7 @@ label on wells that need a closer look.
 ### 8. Check the outlines by hand
 
 ```bash
-python review_gametophytes.py
+python scripts/review_gametophytes.py
 ```
 
 Each well opens with every date side by side. Put the mouse over the photo you want to edit:
@@ -126,9 +147,9 @@ window open at a time.
 ### 9. Look over whole plates
 
 ```bash
-python qc_sheets.py                # or: --plate 5
-python recheck_sheets.py           # only the wells with no usable area
-python review_gametophytes.py --zeroed     # go through those wells again
+python scripts/qc_sheets.py                # or: --plate 5
+python scripts/recheck_sheets.py           # only the wells with no usable area
+python scripts/review_gametophytes.py --zeroed     # go through those wells again
 ```
 
 `qc_sheets.py` draws each 96-well plate with your saved outlines. In the recheck, use `a` to
@@ -137,7 +158,7 @@ bring back a "can't measure" photo; `e` can only take area away.
 ### 10. Plot growth
 
 ```bash
-python figure_growth.py
+python scripts/figure_growth.py
 ```
 
 ## What you get
@@ -164,7 +185,7 @@ wells of at least `MIN_AREA_MM2` on both dates.
 
 | Problem | Try |
 |---|---|
-| "no images", or photos are missing | run `check_setup.py`; a file name or folder name is probably different |
+| "no images", or photos are missing | run `scripts/check_setup.py`; a file name or folder name is probably different |
 | every area is too big or too small | check `BAR_UM` and `BAR_PX`, then measure and review again |
 | faint filaments are missed | lower `DARK` a little, e.g. 0.30 |
 | shadows or background are outlined | raise `DARK` a little, e.g. 0.40 |
@@ -200,8 +221,8 @@ plate folders are reported, and one copy is left out.
 
 Two optional scripts help you judge the method on your own photos:
 
-- `threshold_sweep.py` scores a range of `DARK` values.
-- `review_worth.py` compares your checked areas with the automatic ones (needs two dates).
+- `extras/threshold_sweep.py` scores a range of `DARK` values.
+- `extras/review_worth.py` compares your checked areas with the automatic ones (needs two dates).
 
 ## Licence
 

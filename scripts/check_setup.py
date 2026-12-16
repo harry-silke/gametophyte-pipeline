@@ -1,17 +1,19 @@
 """Checks your settings, photos and workbook before you measure anything.
 
-    python check_setup.py
+    python scripts/check_setup.py
 
 Prints OK, NOTE or FIX for each item, and draws results/scale_check.jpg so you can
 see whether the scale bar settings match your photos.
 """
 import sys
+from pathlib import Path
 
 import pandas as pd
 from PIL import Image, ImageDraw
 
-import measure_gametophytes as mg
-import settings as cfg
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # for settings.py
+import measure_gametophytes as mg  # noqa: E402
+import settings as cfg  # noqa: E402
 
 NEED = ["Plate ID", "Well ID", "Site ID", "Culture ID", "Culture - sex"]
 problems = 0
@@ -92,7 +94,7 @@ def main():
         say("LOOK", f"open {out / 'scale_check.jpg'}: the green line must be as long as your "
                     f"{cfg.BAR_UM} um scale bar, and the blue box must surround the bar")
 
-    print("\nReady: run python measure_gametophytes.py" if not problems
+    print("\nReady: run python scripts/measure_gametophytes.py" if not problems
           else f"\n{problems} thing(s) to fix first")
     sys.exit(bool(problems))
 

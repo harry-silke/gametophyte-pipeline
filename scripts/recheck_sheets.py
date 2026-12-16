@@ -8,8 +8,11 @@ Writes to <root>/results/manual/recheck/:
     blank_wells.xlsx        one row per well, with its area or problem on each date
     plate_<N>_blanks.jpg    both photos of each well; red = blank, orange = 0,
                             grey = has an area
-Then recheck by hand with:  python review_gametophytes.py --zeroed
+Then recheck by hand with:  python scripts/review_gametophytes.py --zeroed
 """
+import sys
+from pathlib import Path
+
 import cv2
 import matplotlib
 import pandas as pd
@@ -19,6 +22,7 @@ from openpyxl.utils import get_column_letter
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # for settings.py
 import measure_gametophytes as mg  # noqa: E402
 from settings import EARLY, LATE, WORKBOOK, label  # noqa: E402
 

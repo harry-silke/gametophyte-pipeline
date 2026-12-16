@@ -22,7 +22,7 @@ manual vs automatic directly.
 
 Writes results/manual/worth/ (summary.txt, per_well.csv, worth.png).
 
-Usage:  python review_worth.py
+Usage:  python extras/review_worth.py
 """
 import sys
 from pathlib import Path
@@ -31,8 +31,8 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # for settings.py
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import measure_gametophytes as mg  # noqa: E402
 
 BREAK_S = 600      # a gap over 10 min between saves = a break, not review time

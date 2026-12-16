@@ -33,7 +33,7 @@ Methods compared (background model / piece rules):
                    The wb test drops black clumps on beige photos,
                    because black is "bluer" than beige.
 
-Usage:  python threshold_sweep.py           (writes results/threshold_sweep/)
+Usage:  python extras/threshold_sweep.py           (writes results/threshold_sweep/)
 """
 import re
 import sys
@@ -46,7 +46,8 @@ import pandas as pd
 from PIL import Image, ImageDraw
 from scipy.stats import spearmanr
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # for settings.py
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import measure_gametophytes as mg  # noqa: E402
 from settings import EARLY, LATE, ROOT, WORKBOOK  # noqa: E402
 

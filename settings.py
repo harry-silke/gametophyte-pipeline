@@ -1,7 +1,7 @@
 """Everything you need to change for your own experiment is in this file.
 
 The first three can also be set as environment variables (GAMETOPHYTE_ROOT,
-GAMETOPHYTE_WORKBOOK, GAMETOPHYTE_DATES). Run check_setup.py after editing.
+GAMETOPHYTE_WORKBOOK, GAMETOPHYTE_DATES). Run scripts/check_setup.py after editing.
 """
 import os
 from datetime import datetime

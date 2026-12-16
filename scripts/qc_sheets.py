@@ -1,14 +1,16 @@
 """96-well check sheets of the reviewed outlines: one image per plate and date, laid
 out like the plate, with the outline that was saved for every well.
 
-    python qc_sheets.py              (all plates and dates)
-    python qc_sheets.py --plate 5
+    python scripts/qc_sheets.py              (all plates and dates)
+    python scripts/qc_sheets.py --plate 5
 
 Writes <root>/results/manual/qc/<date>_plate_<N>.jpg. Label colours: black = measured,
 red = can't measure, orange = planted but 0, grey = empty well or not reviewed.
 """
 import argparse
+import sys
 from multiprocessing import Pool
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -16,8 +18,9 @@ import pandas as pd
 from matplotlib import font_manager
 from PIL import Image, ImageDraw, ImageFont
 
-import measure_gametophytes as mg
-from settings import ROOT, WORKBOOK, label
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # for settings.py
+import measure_gametophytes as mg  # noqa: E402
+from settings import ROOT, WORKBOOK, label  # noqa: E402
 
 TW, TH, PAD, TOP, LEFT = 462, 386, 34, 120, 60     # tile, label strip, margins
 MAN = ROOT / "results" / "manual"

@@ -20,7 +20,7 @@ How a clump is found
   pixels of each image (at 1/4 size). It follows the vignette but, unlike a
   grey closing, does not fill in the middle of large clumps. A pixel is
   "gametophyte" when it is at least DARK (settings.py) darker than the background
-  there. Use threshold_sweep.py to check DARK for your own images.
+  there. Use extras/threshold_sweep.py to check DARK for your own images.
   Connected pieces smaller than MIN_COMP_UM2 are debris and are ignored; the
   scale bar is masked out.
   Vignette: a piece that touches the image edge is dropped if it is centred
@@ -49,8 +49,8 @@ Outputs (in <root>/results/):
   qc/<DDMMYY>_plate_<N>.jpg contact sheet in plate layout, clump overlaid
 
 Usage:
-  python measure_gametophytes.py                # all dates
-  python measure_gametophytes.py --root <dir>   # another experiment folder
+  python scripts/measure_gametophytes.py                # all dates
+  python scripts/measure_gametophytes.py --root <dir>   # another experiment folder
 """
 import argparse
 import re
@@ -64,8 +64,9 @@ import numpy as np
 import pandas as pd
 from PIL import Image, ImageDraw
 
-import settings as cfg
-from settings import BAR_BOX, DARK, MIN_AREA_MM2, ROOT
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # for settings.py
+import settings as cfg  # noqa: E402
+from settings import BAR_BOX, DARK, MIN_AREA_MM2, ROOT  # noqa: E402
 
 UM_PER_PX = cfg.BAR_UM / cfg.BAR_PX
 DS = 4                         # work at 1/4 size

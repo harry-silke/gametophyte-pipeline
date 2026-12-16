@@ -1,7 +1,7 @@
 """Makes a small made-up experiment to try the pipeline on: 2 plates, 12 wells each,
 photographed on 2 dates. The clumps are drawn by the computer, not real data.
 
-    python make_example.py        (writes the folder example/)
+    python extras/make_example.py        (writes the folder example/)
 """
 from pathlib import Path
 
@@ -9,8 +9,7 @@ import numpy as np
 import pandas as pd
 from PIL import Image, ImageDraw, ImageFilter
 
-HERE = Path(__file__).resolve().parent
-OUT = HERE / "example"
+OUT = Path(__file__).resolve().parents[1] / "example"
 W, H = 2464, 2056
 WELLS = [1, 2, 3, 12, 13, 14, 15, 24, 85, 86, 87, 96]
 

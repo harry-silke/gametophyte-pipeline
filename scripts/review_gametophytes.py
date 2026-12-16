@@ -56,7 +56,7 @@ One row per image per date, as before; `seconds` is the time spent on the
 well as a whole, so both dates of a pair carry the same value.
 
 Usage:
-    python review_gametophytes.py [--name "Your Name"] [--date 041226]
+    python scripts/review_gametophytes.py [--name "Your Name"] [--date 041226]
                                   [--plate 2] [--start "2 B5"] [--single]
                                   [--zeroed]
 
@@ -79,8 +79,7 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # for settings.py
 import measure_gametophytes as mg  # noqa: E402
 from settings import WORKBOOK  # noqa: E402
 
@@ -610,7 +609,7 @@ class Reviewer:
                 print(f"this session: {self.session_n} images in {mins:.0f} min "
                       f"({per * 60:.0f} s/image); {left} images left = about "
                       f"{left * per / 60:.1f} h at this pace")
-            print("run review_worth.py for the full comparison")
+            print("run extras/review_worth.py for the full comparison")
 
 
 def zeroed_list(man, culture):
