@@ -1,0 +1,15 @@
+# data and results stay out of the repo
+data/
+example/
+results/
+*.xlsx
+!workbook_template.xlsx
+*.csv
+*.jpg
+*.png
+*.tif
+
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
