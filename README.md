@@ -202,3 +202,7 @@ Two optional scripts help you judge the method on your own photos:
 
 - `threshold_sweep.py` scores a range of `DARK` values.
 - `review_worth.py` compares your checked areas with the automatic ones (needs two dates).
+
+## Licence
+
+MIT: free to use, change and share, as long as the copyright notice stays with it. See `LICENSE`.
