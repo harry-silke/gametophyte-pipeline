@@ -46,8 +46,10 @@ starts at the first well with an unreviewed time point.
 Areas: total = all outlined pixels; largest = the largest connected piece
 (8-connected), both in mm2 at the measurement scale (1/4 size).
 
-Male wells: if MALES_LARGEST_ONLY is True (settings.py), only the largest clump
-counts. It is shown in orange and the other pieces in grey; both areas are saved.
+Male wells: if MALES_LARGEST_ONLY is True (settings.py), a well nobody has checked
+yet opens with only the largest clump selected, also after r. Left click adds
+another piece. Everything selected when you save counts, e.g. two clumps on the
+first date that have merged by the second. Checked wells open exactly as saved.
 
 Saved in <root>/results/manual/:
     review_log.csv              every save (history, who and when)
@@ -147,6 +149,12 @@ class Panel:
         self.note = "" if pd.isna(prev.get("note", "")) else str(prev.get("note", ""))
         self.undo_stack, self.pending, self.pending_xy = [], None, None
         self.dirty = False
+        self.male = self.k[1:] in rev.males
+        # what the well starts from: in male wells only the largest clump
+        self.start = mg.largest_piece(auto) if self.male else auto
+        self.trimmed = np.zeros(auto.shape, bool)
+        if not prev:                     # a checked outline is never trimmed
+            self.trim()
         self.disp = np.asarray(Image.open(path).convert("RGB"))[::2, ::2]
         self.ax = self.im = self.ov = self.lasso = None
 
@@ -167,6 +175,14 @@ class Panel:
     # ------------------------------------------------------------ edits ----
     def mask(self):
         return (self.auto | (self.edit == 1)) & (self.edit != 2)
+
+    def trim(self):
+        """Male wells: deselect every piece except the largest. Stored as
+        'excluded' edits, so the saved outline rebuilds from the edit file."""
+        if self.male:
+            m = self.mask()
+            self.trimmed = m & ~mg.largest_piece(m)
+            self.edit[self.trimmed] = 2
 
     def push(self):
         self.dirty = True
@@ -204,32 +220,24 @@ class Panel:
     # ------------------------------------------------------------- draw ----
     def draw(self, show_ov, latest):
         m = self.mask()
-        male = self.k[1:] in self.rev.males
         h, w = m.shape
         ov = np.zeros((h, w, 4), np.float32)
         if show_ov:
             ov[m] = (1.0, 0.45, 0.0, 0.45)
-            if male:
-                ov[m & ~mg.largest_piece(m)] = (0.5, 0.5, 0.5, 0.45)
-            ov[self.edit == 2] = (0.1, 0.4, 1.0, 0.30)
-            if self.pending is not None:
-                ov[self.pending & m] = (1.0, 0.9, 0.0, 0.55)
+            ov[(self.edit == 2) & ~self.trimmed] = (0.1, 0.4, 1.0, 0.30)
             # outline, so the tissue edge stays visible
             edge = m & ~cv2.erode(m.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
-            ov[edge] = (1.0, 0.25, 0.0, 1.0)
-            if male:
-                ov[edge & ~mg.largest_piece(m)] = (0.35, 0.35, 0.35, 1.0)
+            ov[edge] = (1.0, 0.0, 0.0, 1.0)
         self.ov.set_data(ov)
         tot, big, n = areas(m)
         prev = latest.get(self.k)
         done = f"reviewed by {prev['reviewer']}" if prev else "not reviewed"
         status = "CAN'T MEASURE" + (f" ({self.reason})" if self.reason else "") if self.cant \
-            else f"MALE, counted: largest clump {big:.3f} mm²   (all {n} pieces {tot:.3f})" if male \
             else f"total {tot:.3f} mm²   largest {big:.3f} mm²   ({n} pieces)"
-        add, rem, pct = edit_stats(self.auto, m)
+        add, rem, pct = edit_stats(self.start, m)
         self.ax.set_title(
             f"{pretty_date(self.k[0])}   {done}\n{status}\n"
-            f"auto {self.auto_total:.3f} mm²   |   vs auto: "
+            f"auto {self.auto_largest if self.male else self.auto_total:.3f} mm²   |   vs auto: "
             f"+{add:.3f} / -{rem:.3f} mm² ({pct:+.0f}%)"
             + (f"\nnote: {self.note}" if self.note else ""),
             fontsize=9, color="red" if self.cant else "black")
@@ -487,6 +495,7 @@ class Reviewer:
             p.push()
             self.uncant(p)
             p.edit[:] = 0
+            p.trim()
             p.pending = None
             self.redraw()
         elif k in ("a", "x", "e"):
@@ -556,15 +565,15 @@ class Reviewer:
 
     def save(self, p):
         e = self.edit_path(p.k)
-        edited = bool((p.edit > 0).any())
-        if edited:
+        edited = bool((p.mask() != p.start).any())     # trimming alone is not an edit
+        if (p.edit > 0).any():
             e.parent.mkdir(parents=True, exist_ok=True)
             Image.fromarray(p.edit).save(e)
         elif e.exists():
             e.unlink()
         m = p.mask()
         tot, big, n = areas(m)
-        add, rem, pct = edit_stats(p.auto, m)
+        add, rem, pct = edit_stats(p.start, m)
         row = dict(date_folder=p.k[0], plate=p.k[1], well=p.k[2],
                    image=p.path.name,
                    culture=self.culture.get((p.k[1], p.k[2]), ""),

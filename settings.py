@@ -29,8 +29,8 @@ BAR_BOX = (1120, 1920, 1375, 2000)
 DARK = 0.35                     # this much darker than the background (0-1)
 MIN_PIECE_MM2 = 0.02            # smaller pieces are debris (automatic outline)
 MIN_AREA_MM2 = 0.05             # growth is only calculated from areas this big
-# True: in wells whose culture is male, count only the largest clump in each photo.
-# False: count every piece in every well.
+# True: in wells whose culture is male, the automatic outline is only the largest clump.
+# False: every piece in every well. Outlines checked by hand always count in full.
 MALES_LARGEST_ONLY = True
 
 

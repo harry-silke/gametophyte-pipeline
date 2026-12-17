@@ -96,7 +96,7 @@ This is the only file you need to change:
 | `DARK` | how much darker than the background counts as gametophyte |
 | `MIN_PIECE_MM2` | smaller pieces are ignored as debris |
 | `MIN_AREA_MM2` | smallest area used for growth rates |
-| `MALES_LARGEST_ONLY` | `True`: count only the largest clump in male wells. `False`: count every piece in every well |
+| `MALES_LARGEST_ONLY` | `True`: the automatic outline in male wells is only the largest clump. `False`: every piece in every well. Outlines checked by hand always count in full |
 
 **`BAR_PX` matters most: if it is wrong, every area is wrong.** Measure your scale bar in
 ImageJ or any image editor, on a full-size photo.
@@ -182,17 +182,22 @@ Everything is written to `results/` in your data folder. Your photos are never c
 Growth rate per day in `manual/growth/` is `ln(area on date 2 / area on date 1) / days`, for
 wells of at least `MIN_AREA_MM2` on both dates.
 
-### Males: largest clump only
+### Manual checking comes first
 
-Male gametophytes often grow as one compact clump, while females spread out. So in
-wells listed as `male` (or `m`, `♂`) in the workbook, only the largest clump in each
-photo is counted. It is drawn in orange and the other pieces in grey. Female wells, and
-any other wells, count every piece. Both areas are always saved, as `total_mm2` and
-`largest_mm2`. To count every piece in every well, set `MALES_LARGEST_ONLY = False`.
+Once you have checked a well by hand, **your whole saved outline counts**, for males and
+females alike. The growth figure and the reviewed plate sheets use that area (`total_mm2`).
 
-This means male and female **areas** are not measured the same way, so say so when you
-report them. Check male wells where a clump split or joined between dates: the largest
-clump can then change size without any growth.
+The automatic outline is only a starting point. Male gametophytes often grow as one compact
+clump, so in wells listed as `male` (or `m`, `♂`) in the workbook, an unchecked photo opens
+with only the largest clump selected; other wells open with every piece. Left click to add
+any other clump that should count. To start from every piece in every well, set
+`MALES_LARGEST_ONLY = False`.
+
+If separate clumps on the first date have merged by the second, select all of them on the
+first date. Otherwise the merging looks like growth.
+
+Wells you have not checked only appear in the automatic results (`gametophyte_growth.csv`),
+where male wells use the largest clump and other wells use every piece.
 
 ## If something goes wrong
 

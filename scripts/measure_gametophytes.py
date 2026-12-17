@@ -39,7 +39,7 @@ How a clump is found
                clump are not counted)
   outline_mm2  area inside the outline of each piece (gaps filled)
   largest_mm2  area of the largest connected piece
-  counted_mm2  the area used for growth: the largest piece only in male wells
+  counted_mm2  the area used for automatic growth: the largest piece in male wells
                if MALES_LARGEST_ONLY is True (settings.py), otherwise all pieces.
                Sex comes from the workbook's "Plates - list" sheet.
 
