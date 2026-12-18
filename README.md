@@ -151,6 +151,7 @@ window open at a time.
 python scripts/qc_sheets.py                # or: --plate 5
 python scripts/recheck_sheets.py           # only the wells with no usable area
 python scripts/review_gametophytes.py --zeroed     # go through those wells again
+python scripts/review_gametophytes.py --wells "7 C9, 1 H9"   # only these wells, in this order
 ```
 
 `qc_sheets.py` draws each 96-well plate with your saved outlines. In the recheck, use `a` to
@@ -241,6 +242,15 @@ Two optional scripts help you judge the method on your own photos:
 
 - `extras/threshold_sweep.py` scores a range of `DARK` values.
 - `extras/review_worth.py` compares your checked areas with the automatic ones (needs two dates).
+
+## How to cite
+
+If you use this in your work, please cite it. GitHub's "Cite this repository" button
+(top right of the repository page) gives the reference, taken from `CITATION.cff`:
+
+> Silke, H., & Scharfenstein, H. (2026). gametophyte-pipeline: measuring kelp
+> gametophyte growth in 96-well plates from brightfield images (Version 1.0.0)
+> [Computer software]. https://github.com/harry-silke/gametophyte-pipeline
 
 ## Licence
 

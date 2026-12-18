@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "gametophyte-pipeline: measuring kelp gametophyte growth in 96-well plates from brightfield images"
+abstract: "Outlines kelp gametophytes in brightfield microscope images of 96-well plates, lets every outline be checked and corrected by hand with two time points side by side, and calculates growth."
+authors:
+  - family-names: Silke
+    given-names: Harry
+  - family-names: Scharfenstein
+    given-names: Hugo
+version: 1.0.0
+date-released: 2026-12-18
+license: MIT
+repository-code: "https://github.com/harry-silke/gametophyte-pipeline"
+keywords:
+  - kelp
+  - gametophyte
+  - image analysis
+  - Macrocystis pyrifera

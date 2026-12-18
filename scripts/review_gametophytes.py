@@ -74,6 +74,7 @@ Usage:
 """
 import argparse
 import csv
+import re
 import sys
 import time
 from datetime import datetime
@@ -656,6 +657,7 @@ def main():
                          "the time points side by side")
     ap.add_argument("--zeroed", action="store_true",
                     help="recheck only the planted wells set to 0 or can't measure")
+    ap.add_argument("--wells", help='only these wells, in this order, e.g. "7 C9, 1 H9"')
     a = ap.parse_args()
 
     name = (a.name or "").strip()
@@ -726,6 +728,16 @@ def main():
             next((n for n, g in enumerate(groups) if not todo[key_of(g[0])[1:]]), 0)
         start = start or 0
         print(f"recheck: {len(groups)} wells, {sum(not todo[key_of(g[0])[1:]] for g in groups)} still to check")
+    if a.wells:
+        want = [(int(p), f"{r.upper()}{int(c)}")
+                for p, r, c in re.findall(r"(\d+)\s*([A-Ha-h])(\d{1,2})", a.wells)]
+        missing = [k for k in want if not any(key_of(g[0])[1:] == k for g in groups)]
+        groups = [g for k in want for g in groups if key_of(g[0])[1:] == k]
+        if not groups:
+            sys.exit("none of those wells were found")
+        paths = [p for g in groups for p in g]
+        start = next((n for n, g in enumerate(groups) if a.start and key_of(g[0])[1:] == tgt[-2:]), 0)
+        print(f"chosen wells: {len(groups)}" + (f", not found: {missing}" if missing else ""))
     print(f"{len(paths)} images in {len(groups)} screens, {len(done)} images already "
           f"reviewed; starting at plate {key_of(groups[start][0])[1]} "
           f"{key_of(groups[start][0])[2]}")
