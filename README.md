@@ -1,5 +1,7 @@
 # Gametophyte pipeline
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25364451.svg)](https://doi.org/10.5281/zenodo.25364451)
+
 Measures how much kelp gametophytes grow in 96-well plates, from brightfield
 microscope photos. It outlines the gametophyte in every well, lets you check and
 fix each outline by hand with the two dates side by side, and plots growth.
@@ -250,7 +252,10 @@ If you use this in your work, please cite it. GitHub's "Cite this repository" bu
 
 > Silke, H., & Scharfenstein, H. (2026). gametophyte-pipeline: measuring kelp
 > gametophyte growth in 96-well plates from brightfield images (Version 1.0.0)
-> [Computer software]. https://github.com/harry-silke/gametophyte-pipeline
+> [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25364451
+
+That DOI is for version 1.0.0. To cite the software whatever the version, use
+https://doi.org/10.5281/zenodo.25364450, which always points to the newest release.
 
 ## Licence
 
