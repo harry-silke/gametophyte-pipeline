@@ -6,8 +6,10 @@ abstract: "Outlines kelp gametophytes in brightfield microscope images of 96-wel
 authors:
   - family-names: Silke
     given-names: Harry
+    orcid: "https://orcid.org/0009-0006-8114-7478"
   - family-names: Scharfenstein
     given-names: Hugo
+    orcid: "https://orcid.org/0000-0003-3408-2350"
 version: 1.0.0
 date-released: 2026-12-18
 license: MIT
