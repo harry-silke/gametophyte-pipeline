@@ -10,8 +10,8 @@ authors:
   - family-names: Scharfenstein
     given-names: Hugo
     orcid: "https://orcid.org/0000-0003-3408-2350"
-version: 1.0.0
-doi: 10.5281/zenodo.25364451
+version: 1.1.0
+doi: 10.5281/zenodo.25364450
 date-released: 2026-12-18
 license: MIT
 repository-code: "https://github.com/harry-silke/gametophyte-pipeline"

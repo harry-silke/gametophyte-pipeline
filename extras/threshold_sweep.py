@@ -49,7 +49,7 @@ from scipy.stats import spearmanr
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # for settings.py
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import measure_gametophytes as mg  # noqa: E402
-from settings import EARLY, LATE, ROOT, WORKBOOK  # noqa: E402
+from settings import DATES, EARLY, LATE, ROOT, WORKBOOK  # noqa: E402
 
 THRESH = [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.60]
 VIG_BLUE = 8.0        # grey levels bluer than the background
@@ -253,11 +253,11 @@ def main():
     pd.set_option("display.width", 250)
     print(s.round(3).to_string(index=False))
 
-    # contact sheets: 8 random filled wells, the same wells on both dates
+    # contact sheets: 8 random filled wells, the same wells on every date
     f = filled.sample(min(8, len(filled)), random_state=3)
     byname = {(p.parent.parent.name, int(mg.IMG_RE.search(p.name).group(1)),
                mg.well_name(mg.IMG_RE.search(p.name).group(2))): p for p in paths}
-    for d in (EARLY, LATE):
+    for d in DATES:
         ps = [byname[(d, pl, w)] for pl, w in zip(f.plate, f.well) if (d, pl, w) in byname]
         for meth in ("closing/old", "poly/wbr+blob") if ps else ():
             sheets(ps, out / f"sheet_{d}_{meth.replace('/', '_')}.jpg",

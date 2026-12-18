@@ -5,9 +5,9 @@ Check and correct the gametophyte outline in every well by hand, and record
 total surface area and largest-fragment area.
 
 The same well is shown at every time point side by side (earliest on
-the left), so the same clump can be judged and thresholded the same way on both
-dates. Each panel is edited on its own, but the wand threshold is shared: wand
-the clump in both panels, then scroll, and both selections re-grow at the new
+the left), so the same clump can be judged and thresholded the same way on every
+date. Each panel is edited on its own, but the wand threshold is shared: wand
+the clump in each panel, then scroll, and all the selections re-grow at the new
 threshold together. Enter saves every panel and moves to the next well.
 
 Each image opens with the automatic outline from measure_gametophytes.py
@@ -37,7 +37,8 @@ u / r / c / t act on the panel under the mouse. With --single there is one
 panel per screen, as before.
 
 Zoom / pan with the toolbar buttons (magnifier, cross); click them again to
-get back to editing. The panels share axes, so zooming one zooms both.
+get back to editing. The panels share axes, so zooming one zooms them all. Up to
+three dates sit in one row; four or more are laid out on two rows.
 
 You must give your name when it starts; it is saved with every well.
 Progress is saved after every well, so you can quit and carry on later: it
@@ -58,7 +59,7 @@ Saved in <root>/results/manual/:
                                 2 = excluded; 0 = automatic), so the outline
                                 can be rebuilt
 One row per image per date, as before; `seconds` is the time spent on the
-well as a whole, so both dates of a pair carry the same value.
+well as a whole, so every date of a well carries the same value.
 
 Usage:
     python scripts/review_gametophytes.py [--name "Your Name"] [--date 041226]
@@ -265,8 +266,10 @@ class Reviewer:
                 plt.rcParams[k] = []
         wide = max(len(g) for g in groups) > 1
         self.fig = plt.figure(figsize=(19, 10.5) if wide else (13, 11))
+        # up to 3 dates in one row; more go on two rows so each photo stays usable
+        self.grid = lambda n: (1, n) if n <= 3 else (2, -(-n // 2))
         self.fig.text(0.01, 0.01,
-                      "left click add | scroll looser/tighter (both panels) | right click remove | "
+                      "left click add | scroll looser/tighter (all panels) | right click remove | "
                       "a lasso add | x lasso keep-only | e lasso exclude | u undo | r reset | c can't measure | "
                       "t note | space outline | Enter/-> next well | <- back | j jump | q quit",
                       fontsize=9)
@@ -315,10 +318,13 @@ class Reviewer:
         self.gkey = key_of(group[0])[1:]
         # one field of view per well, so share the zoom between the dates
         share = len(self.panels) > 1 and len({p.auto.shape for p in self.panels}) == 1
-        axs = self.fig.subplots(1, len(self.panels), squeeze=False,
-                                sharex=share, sharey=share)[0]
+        nr, nc = self.grid(len(self.panels))
+        axs = self.fig.subplots(nr, nc, squeeze=False, sharex=share, sharey=share).ravel()
+        for ax in axs[len(self.panels):]:          # odd number of dates: hide the spare
+            ax.set_visible(False)
         self.fig.subplots_adjust(left=0.01, right=0.99, bottom=0.05,
-                                 top=0.86 if len(self.panels) > 1 else 0.90, wspace=0.03)
+                                 top=0.86 if len(self.panels) > 1 else 0.90, wspace=0.03,
+                                 hspace=0.22)
         for pan, ax in zip(self.panels, axs):
             pan.attach(ax, self.Lasso)
         self.lasso_mode = self.lasso_panel = None

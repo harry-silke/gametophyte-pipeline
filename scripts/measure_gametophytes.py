@@ -381,7 +381,7 @@ def main():
     if len(g):
         g.to_csv(out / "gametophyte_growth.csv", index=False)
 
-    print(f"dates: {', '.join(sorted(areas.date_folder.unique()))}")
+    print(f"dates: {', '.join(sorted(areas.date_folder.unique(), key=folder_date))}")
     print(f"area_mm2: median {areas.area_mm2.median():.3f}, "
           f"empty wells {int((areas.n_pieces == 0).sum())}, "
           f"flagged {int((areas['flags'] != '').sum())}")

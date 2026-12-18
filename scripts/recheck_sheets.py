@@ -2,11 +2,11 @@
 recheck_sheets.py
 -----------------
 Lists every planted well with no usable area (can't measure, 0, not reviewed or no
-photo) on the two dates in settings.py, and draws the photos of those that have one.
+photo) on any of the dates in settings.py, and draws the photos of those that have one.
 
 Writes to <root>/results/manual/recheck/:
     blank_wells.xlsx        one row per well, with its area or problem on each date
-    plate_<N>_blanks.jpg    both photos of each well; red = blank, orange = 0,
+    plate_<N>_blanks.jpg    every date's photo of each well; red = blank, orange = 0,
                             grey = has an area
 Then recheck by hand with:  python scripts/review_gametophytes.py --zeroed
 """
@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # for settings.py
 import measure_gametophytes as mg  # noqa: E402
-from settings import EARLY, LATE, WORKBOOK, label  # noqa: E402
+from settings import DATES, WORKBOOK, label  # noqa: E402
 
 MAN = mg.ROOT / "results" / "manual"
 OUT = MAN / "recheck"
@@ -58,12 +58,12 @@ def main():
     rows = []
     for x in plan.to_dict("records"):
         p, w = int(x["Plate ID"]), x["Well ID"]
-        s = [state((d, p, w)) for d in (EARLY, LATE)]
+        s = [state((d, p, w)) for d in DATES]
         if any(not v.endswith("mm2") for v in s):
             rows.append([p, w, x["Culture ID"], x["Culture - sex"], *s])
-    t = pd.DataFrame(rows, columns=["Plate", "Well", "Culture", "Sex", label(EARLY), label(LATE)])
+    t = pd.DataFrame(rows, columns=["Plate", "Well", "Culture", "Sex", *map(label, DATES)])
     if t.empty:
-        print("every planted well has an area on both dates")
+        print("every planted well has an area on every date")
         return
     t = t.sort_values(["Plate", "Well"], key=lambda c: c if c.name == "Plate" else
                       c.map(lambda w: mg.ROWS.index(w[0]) * 12 + int(w[1:])))
@@ -74,21 +74,24 @@ def main():
         for row in ws.iter_rows():
             for c in row:
                 c.font = Font(name="Arial", size=10, bold=c.row == 1)
-        for k in range(1, 7):
+        for k in range(1, 5 + len(DATES)):
             ws.column_dimensions[get_column_letter(k)].width = 16
 
     for plate, g in t.groupby("Plate"):
         g = [z for z in g.itertuples(index=False)
-             if any((d, plate, z.Well) in photo for d in (EARLY, LATE))]
+             if any((d, plate, z.Well) in photo for d in DATES)]
         if not g:
             continue
-        nr = -(-len(g) // 3)
-        fig, axs = plt.subplots(nr, 6, figsize=(22, 3.15 * nr + .6), squeeze=False)
+        nd = len(DATES)
+        per = max(1, 6 // nd)                      # wells per row
+        nr = -(-len(g) // per)
+        row_h = 22 / (per * nd) * 0.84 + 0.5       # photo height plus its title
+        fig, axs = plt.subplots(nr, per * nd, figsize=(22, row_h * nr + .6), squeeze=False)
         for a in axs.flat:
             a.axis("off")
         for k, z in enumerate(g):
-            for j, d in enumerate((EARLY, LATE)):
-                a, s = axs[k // 3, (k % 3) * 2 + j], z[4 + j]
+            for j, d in enumerate(DATES):
+                a, s = axs[k // per, (k % per) * nd + j], z[4 + j]
                 c = COLOURS.get(s, "#666666")
                 a.set_title(f"{z.Well} {z.Culture} {label(d)}: {s}", fontsize=10, color=c, loc="left")
                 f = photo.get((d, plate, z.Well))
@@ -100,10 +103,10 @@ def main():
                 a.add_patch(plt.Rectangle((0, 0), im.shape[1] - 1, im.shape[0] - 1, fill=False, ec=c, lw=5))
         fig.suptitle(f"Plate {plate}: red = blank, orange = recorded as 0, grey = has an area",
                      x=.01, ha="left", fontsize=14)
-        fig.tight_layout(rect=(0, 0, 1, 1 - .45 / (3.15 * nr + .6)))
+        fig.tight_layout(rect=(0, 0, 1, 1 - .45 / fig.get_figheight()))
         fig.savefig(OUT / f"plate_{plate}_blanks.jpg", dpi=90)
         plt.close(fig)
-    print(f"{len(t)} wells without a usable area on one or both dates; see {OUT}")
+    print(f"{len(t)} wells without a usable area on at least one date; see {OUT}")
 
 
 if __name__ == "__main__":

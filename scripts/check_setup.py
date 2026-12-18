@@ -46,10 +46,18 @@ def main():
         n = int("".join(c for c in p.parent.name if c.isdigit()))
         if n != int(m.group(1)):
             say("FIX", f"{p.name} says plate {m.group(1)} but is in folder {p.parent.name}")
-    for d in (cfg.EARLY, cfg.LATE):
+    for d in cfg.DATES:
         n = sum(k[0] == d for k in seen)
         say("OK" if n else "FIX", f"date {d} ({cfg.label(d)}): {n} photos")
-    say("OK" if cfg.DAYS > 0 else "FIX", f"{cfg.DAYS} days between the two dates")
+    if len(cfg.DATES) < 2:
+        say("NOTE", f"{len(cfg.DATES)} date so far: you can measure and review, but growth "
+                    "needs photos from two or more dates")
+    else:
+        say("OK", f"{len(cfg.DATES)} dates, {cfg.DAYS} days from the first to the last")
+    extra = sorted({k[0] for k in seen} - set(cfg.DATES), key=cfg.day)
+    if extra:
+        say("NOTE", f"photos from {', '.join(extra)} are not in DATES in settings.py: they are "
+                    "measured and can be reviewed, but are left out of the growth results")
 
     if not cfg.WORKBOOK.exists():
         say("FIX", f"no workbook {cfg.WORKBOOK}: copy workbook_template.xlsx and fill it in")
@@ -72,7 +80,7 @@ def main():
                 say("FIX", f"not a 96-well name (A1 to H12): {', '.join(odd[:5])}")
             if t.duplicated(["Plate ID", "Well ID"]).any():
                 say("FIX", "the same plate and well is listed twice")
-            for d in (cfg.EARLY, cfg.LATE):
+            for d in cfg.DATES:
                 n = sum((d, p, w) not in seen for p, w in zip(t["Plate ID"], t["Well ID"]))
                 if n:
                     say("NOTE", f"{n} planted wells have no photo on {cfg.label(d)}")

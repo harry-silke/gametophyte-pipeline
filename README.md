@@ -1,10 +1,11 @@
 # Gametophyte growth rates measurement pipeline
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25364451.svg)](https://doi.org/10.5281/zenodo.25364451)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25364450.svg)](https://doi.org/10.5281/zenodo.25364450)
 
 Measures how much kelp gametophytes grow in 96-well plates, from brightfield
 microscope photos. It outlines the gametophyte in every well, lets you check and
-fix each outline by hand with the two dates side by side, and plots growth.
+fix each outline by hand with the dates side by side, and plots growth. It works with
+two or more imaging dates.
 
 ## What's in here
 
@@ -46,11 +47,12 @@ Next time, you only need the `activate` line.
 This takes a few minutes and shows you what to expect before you use your own photos.
 
 ```bash
-python extras/make_example.py
+python extras/make_example.py              # 2 plates on 3 dates; --dates 2 for two
 export GAMETOPHYTE_ROOT=example GAMETOPHYTE_WORKBOOK=example/workbook.xlsx
 python scripts/check_setup.py
 python scripts/measure_gametophytes.py
 python scripts/review_gametophytes.py      # press Enter to accept a well, q to quit
+python scripts/figure_growth.py
 ```
 
 In Windows PowerShell, replace the `export` line with
@@ -92,7 +94,7 @@ This is the only file you need to change:
 |---|---|
 | `ROOT` | your data folder |
 | `WORKBOOK` | your workbook |
-| `EARLY`, `LATE` | your two dates: replace `"121126,041226"` |
+| `DATES` | leave as `[]` to use every date folder, or list the ones to compare, e.g. `["121126", "041226"]` |
 | `BAR_UM`, `BAR_PX` | length of your scale bar in µm and in pixels |
 | `BAR_BOX` | where the scale bar is printed, or `None` if there isn't one |
 | `DARK` | how much darker than the background counts as gametophyte |
@@ -127,7 +129,8 @@ label on wells that need a closer look.
 python scripts/review_gametophytes.py
 ```
 
-Each well opens with every date side by side. Put the mouse over the photo you want to edit:
+Each well opens with every date side by side (four or more dates go on two rows). Put the
+mouse over the photo you want to edit:
 
 | Key or mouse | What it does |
 |---|---|
@@ -172,7 +175,7 @@ Everything is written to `results/` in your data folder. Your photos are never c
 | File | Contents |
 |---|---|
 | `manual/gametophyte_reviewed.csv` | **your checked areas: the ones to use** |
-| `manual/growth/` | growth figure, growth per well and per site |
+| `manual/growth/` | growth figure, growth per well, per interval between dates, and per site |
 | `manual/qc/` | 96-well sheets with your saved outlines |
 | `manual/recheck/` | wells with no usable area, as a list and photos |
 | `manual/review_log.csv` | every save, with who and when |
@@ -182,8 +185,20 @@ Everything is written to `results/` in your data folder. Your photos are never c
 | `gametophyte_master.csv` | automatic areas joined to plate-reader values |
 | `qc/` | 96-well sheets with the automatic outlines |
 
-Growth rate per day in `manual/growth/` is `ln(area on date 2 / area on date 1) / days`, for
-wells of at least `MIN_AREA_MM2` on both dates.
+Growth rate per day in `manual/growth/` is the slope of `ln(area)` against day, fitted
+through the dates a well has. With two dates that is exactly
+`ln(area on date 2 / area on date 1) / days`.
+
+- **Which dates count for a well:** every date where its checked area is at least
+  `MIN_AREA_MM2`. A date that is missing, marked "can't measure" or too small is skipped,
+  and the well is still used if it has two or more dates left.
+- **`growth_per_well.csv`:** one row per well, with the rate, how many dates it used
+  (`n_dates`), and its first and last area.
+- **`growth_intervals.csv`:** the rate between each pair of consecutive dates a well has,
+  so you can see whether growth speeds up or slows down.
+- **`growth_by_site.csv` and the figure:** each culture's wells are averaged first, so the
+  site mean and its error bar are over cultures, not wells. "Change over N days" is the
+  well's rate applied to the whole period from the first date to the last.
 
 ### Manual checking comes first
 
@@ -196,8 +211,8 @@ with only the largest clump selected; other wells open with every piece. Left cl
 any other clump that should count. To start from every piece in every well, set
 `MALES_LARGEST_ONLY = False`.
 
-If separate clumps on the first date have merged by the second, select all of them on the
-first date. Otherwise the merging looks like growth.
+If separate clumps on one date have merged by a later date, select all of them on the
+earlier date. Otherwise the merging looks like growth.
 
 Wells you have not checked only appear in the automatic results (`gametophyte_growth.csv`),
 where male wells use the largest clump and other wells use every piece.
@@ -219,14 +234,15 @@ where male wells use the largest clump and other wells use every piece.
 - Made for 96-well plates with one dark object type on a light background. Other plate
   sizes need changes to `well_name` and the sheet layouts.
 - It measures a flat, top-down area, not volume or biomass.
-- `figure_growth.py` compares two dates. The measuring and review steps handle more.
+- With three or more dates, the growth rate assumes steady exponential growth between
+  the first and last date. Check `growth_intervals.csv` if you expect growth to slow.
 
 ## Getting reliable growth rates
 
 - **Watch for out-of-focus dark circles.** They can be outlined as gametophyte. If they
   appear on only one date, they create false growth.
-- **Treat both dates the same way.** If you include loose pieces on one date, include
-  them on the other, or keep only the main clump on both.
+- **Treat every date the same way.** If you include loose pieces on one date, include
+  them on the others, or keep only the main clump on all of them.
 - **Compare replicates.** If one well grows much faster than the others of the same
   culture, look at its photos first.
 - **"Can't measure" is not zero.** Use `c`, so the well isn't read as empty.
@@ -251,11 +267,20 @@ If you use this in your work, please cite it. GitHub's "Cite this repository" bu
 (top right of the repository page) gives the reference, taken from `CITATION.cff`:
 
 > Silke, H., & Scharfenstein, H. (2026). gametophyte-pipeline: measuring kelp
-> gametophyte growth in 96-well plates from brightfield images (Version 1.0.0)
-> [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25364451
+> gametophyte growth in 96-well plates from brightfield images [Computer software].
+> Zenodo. https://doi.org/10.5281/zenodo.25364450
 
-That DOI is for version 1.0.0. To cite the software whatever the version, use
-https://doi.org/10.5281/zenodo.25364450, which always points to the newest release.
+That DOI always points to the newest release. Each release also has its own DOI, listed
+on the Zenodo page: cite that one, with its version number, for the exact code you used.
+Version 1.0.0 (two dates only) is https://doi.org/10.5281/zenodo.25364451.
+
+## Versions
+
+- **1.1.0:** any number of imaging dates. Growth is fitted through every date a well has;
+  new `growth_intervals.csv`; site means are over cultures; `DATES` replaces `EARLY` and
+  `LATE` in `settings.py`; the example has three dates. Two-date results per well are
+  unchanged.
+- **1.0.0:** first release, two dates.
 
 ## Licence
 

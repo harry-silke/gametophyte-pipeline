@@ -1,8 +1,13 @@
 """Makes a small made-up experiment to try the pipeline on: 2 plates, 12 wells each,
-photographed on 2 dates. The clumps are drawn by the computer, not real data.
+photographed on 3 dates, 11 days apart. The clumps are drawn by the computer, not real
+data.
 
-    python extras/make_example.py        (writes the folder example/)
+    python extras/make_example.py              (writes the folder example/)
+    python extras/make_example.py --dates 2    any number of dates from 2 up
 """
+import argparse
+import shutil
+from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -39,6 +44,11 @@ def photo(rng, seed, size, blue):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dates", type=int, default=3, help="number of imaging dates (2 or more)")
+    n_dates = max(2, ap.parse_args().dates)
+    days = [date(2026, 11, 12) + timedelta(days=11 * i) for i in range(n_dates)]
+    shutil.rmtree(OUT / "Microscope images", ignore_errors=True)    # no dates left from last time
     rng = np.random.default_rng(1)
     rows = []
     for plate in (1, 2):
@@ -47,14 +57,17 @@ def main():
             site = f"SITE{k % 3 + 1}"
             rows.append([plate, well, site, f"{site}_{plate}", "female" if plate == 1 else "male"])
             size = rng.uniform(260, 420)
-            for date, (dd, mm), grow in (("121126", (12, 11), 1), ("041226", (4, 12), rng.uniform(1, 1.25))):
-                f = OUT / "Microscope images" / date / f"plate_{plate}" / f"Plate-{plate}_well-{n:02d}_{dd}_{mm}_2026.jpg"
+            rate = rng.uniform(0, 0.02)             # this well's growth in length per day
+            for i, d in enumerate(days):
+                f = (OUT / "Microscope images" / f"{d:%d%m%y}" / f"plate_{plate}"
+                     / f"Plate-{plate}_well-{n:02d}_{d.day}_{d.month}_{d.year}.jpg")
                 f.parent.mkdir(parents=True, exist_ok=True)
-                photo(rng, plate * 100 + n, size * grow, date == "041226").save(f, quality=88)
+                grow = np.exp(rate * 11 * i) * rng.uniform(0.98, 1.02)
+                photo(rng, plate * 100 + n, size * grow, i == n_dates - 1).save(f, quality=88)
     with pd.ExcelWriter(OUT / "workbook.xlsx") as xw:
         pd.DataFrame(rows, columns=["Plate ID", "Well ID", "Site ID", "Culture ID", "Culture - sex"]
                      ).to_excel(xw, sheet_name="Plates - list", index=False)
-    print(f"example written to {OUT}")
+    print(f"example written to {OUT}: {n_dates} dates, {', '.join(f'{d:%d%m%y}' for d in days)}")
 
 
 if __name__ == "__main__":

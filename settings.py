@@ -1,7 +1,7 @@
 """Everything you need to change for your own experiment is in this file.
 
 The first three can also be set as environment variables (GAMETOPHYTE_ROOT,
-GAMETOPHYTE_WORKBOOK, GAMETOPHYTE_DATES). Run scripts/check_setup.py after editing.
+GAMETOPHYTE_WORKBOOK, and GAMETOPHYTE_DATES as e.g. "121126,041226" or "all"). Run scripts/check_setup.py after editing.
 """
 import os
 from datetime import datetime
@@ -14,9 +14,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = Path(os.environ.get("GAMETOPHYTE_ROOT", HERE / "data"))
 # which culture is in which well (copy workbook_template.xlsx and fill it in)
 WORKBOOK = Path(os.environ.get("GAMETOPHYTE_WORKBOOK", HERE / "workbook.xlsx"))
-# the two imaging dates to compare, as date folder names (DDMMYY), earliest first
-EARLY, LATE = (d.strip() for d in
-               os.environ.get("GAMETOPHYTE_DATES", "121126,041226").split(","))
+# the imaging dates to compare: two or more. An empty list uses every date folder
+# found in "Microscope images". To use only some, list their folder names (DDMMYY),
+# in any order, e.g. DATES = ["121126", "041226"]
+DATES = []
 
 # ---- your microscope --------------------------------------------------------
 BAR_UM = 500                    # length of the scale bar in micrometres
@@ -43,4 +44,14 @@ def label(folder):
     return f"{day(folder).day} {day(folder):%b}"
 
 
-DAYS = (day(LATE) - day(EARLY)).days
+if os.environ.get("GAMETOPHYTE_DATES") is not None:
+    DATES = [d.strip() for d in os.environ["GAMETOPHYTE_DATES"].split(",")
+             if d.strip() and d.strip().lower() != "all"]        # "all" = every folder
+if not DATES:
+    DATES = [p.name for p in (ROOT / "Microscope images").glob("*")
+             if p.is_dir() and len(p.name) == 6 and p.name.isdigit()]
+DATES = sorted(dict.fromkeys(DATES), key=day)        # earliest first, no repeats
+# first and last date, and the days between them (growth needs two dates or more;
+# measuring and reviewing work with one)
+EARLY, LATE = (DATES[0], DATES[-1]) if DATES else (None, None)
+DAYS = (day(LATE) - day(EARLY)).days if DATES else 0
