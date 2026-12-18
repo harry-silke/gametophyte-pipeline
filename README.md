@@ -159,7 +159,11 @@ python scripts/review_gametophytes.py --zeroed     # go through those wells agai
 python scripts/review_gametophytes.py --wells "7 C9, 1 H9"   # only these wells, in this order
 ```
 
-`qc_sheets.py` draws each 96-well plate with your saved outlines. In the recheck, use `a` to
+`qc_sheets.py` draws each 96-well plate with your saved outlines. Excluded wells get a
+thick red box and their reason: those marked "can't measure", and any row marked
+`Yes (reason)` in an `Excluded` column of a `Data` sheet, if your workbook has one. Add
+`--also-exclude list.csv --also-label "Name"` to box a second person's exclusions too
+(columns `date_folder`, `plate`, `well`, `reason`). In the recheck, use `a` to
 bring back a "can't measure" photo; `e` can only take area away.
 
 ### 10. Plot growth
@@ -279,7 +283,7 @@ Version 1.0.0 (two dates only) is https://doi.org/10.5281/zenodo.25364451.
 - **1.1.0:** any number of imaging dates. Growth is fitted through every date a well has;
   new `growth_intervals.csv`; site means are over cultures; `DATES` replaces `EARLY` and
   `LATE` in `settings.py`; the example has three dates. Two-date results per well are
-  unchanged.
+  unchanged. Plate sheets box every excluded well in red, with its reason.
 - **1.0.0:** first release, two dates.
 
 ## Licence

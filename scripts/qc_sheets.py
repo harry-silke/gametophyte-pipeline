@@ -5,8 +5,19 @@ out like the plate, with the outline that was saved for every well.
     python scripts/qc_sheets.py --plate 5
 
 Writes <root>/results/manual/qc/<date>_plate_<N>.jpg. Label colours: black = measured,
-red = can't measure, orange = planted but 0, grey = empty well or not reviewed.
-The whole saved outline counts, in male and female wells.
+red with a thick red box = excluded, orange = planted but 0, grey = empty well or not
+reviewed. The whole saved outline counts, in male and female wells.
+
+Excluded = marked "can't measure" in the review tool, or, if the workbook has a "Data"
+sheet with the columns Plate ID, Well ID, Date measurement (DD.MM.YYYY) and Excluded,
+any row whose Excluded starts with "Yes". The reason is printed, e.g.
+"Yes (overexposed)" gives "excluded: overexposed".
+
+    python scripts/qc_sheets.py --also-exclude other_list.csv
+
+also boxes the wells in a CSV with the columns date_folder, plate, well, reason (for
+example a second person's exclusions). Wells that are only in that list are labelled
+with the text in --also-label (default "other list").
 """
 import argparse
 import sys
@@ -42,9 +53,37 @@ def tile(job):
     return cv2.resize(small, (TW, TH), interpolation=cv2.INTER_AREA)
 
 
+def workbook_exclusions():
+    """{(date folder, plate, well): reason} from the workbook's Data sheet, if it has one."""
+    try:
+        d = pd.read_excel(WORKBOOK, sheet_name="Data")
+    except ValueError:
+        return {}
+    if not {"Plate ID", "Well ID", "Date measurement", "Excluded"} <= set(d.columns):
+        return {}
+    d = d[d.Excluded.astype(str).str.strip().str.lower().str.startswith("yes")]
+    day = pd.to_datetime(d["Date measurement"].astype(str), format="%d.%m.%Y", errors="coerce")
+    why = d.Excluded.astype(str).str.extract(r"\((.*)\)\s*$")[0].fillna("")
+    return {(t.strftime("%d%m%y"), int(p), w): r
+            for t, p, w, r in zip(day, d["Plate ID"], d["Well ID"], why) if pd.notna(t)}
+
+
+def fit(d, text, font, width):
+    """Shorten text with ... so it fits the tile."""
+    if d.textlength(text, font=font) <= width:
+        return text
+    while text and d.textlength(text + "...", font=font) > width:
+        text = text[:-1]
+    return text.rstrip() + "..."
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--plate", type=int)
+    ap.add_argument("--also-exclude", type=Path,
+                    help="CSV of more wells to box: date_folder, plate, well, reason")
+    ap.add_argument("--also-label", default="other list",
+                    help="how wells only in --also-exclude are labelled")
     a = ap.parse_args()
     out = MAN / "qc"
     out.mkdir(parents=True, exist_ok=True)
@@ -53,6 +92,12 @@ def main():
     done = {(x.date_folder, int(x.plate), x.well): x for x in r.itertuples()}
     t = pd.read_excel(WORKBOOK, sheet_name="Plates - list")
     culture = {(int(p), w): c for p, w, c in zip(t["Plate ID"], t["Well ID"], t["Culture ID"])}
+    excluded = workbook_exclusions()
+    extra = {}
+    if a.also_exclude:
+        e = pd.read_csv(a.also_exclude, dtype=str).fillna("")
+        extra = {(d.zfill(6), int(p), w): r for d, p, w, r in
+                 zip(e.date_folder, e.plate, e.well, e.reason)}
 
     paths, _ = mg.drop_duplicates(sorted(
         p for p in (ROOT / "Microscope images").glob("*/*/*")
@@ -74,18 +119,28 @@ def main():
             tiles = dict(zip(wells, pool.map(tile, jobs)))
             sheet = Image.new("RGB", (LEFT + 12 * TW, TOP + 8 * (TH + PAD)), "white")
             d = ImageDraw.Draw(sheet)
-            count = {"measured": 0, "blank": 0}
+            count = {"measured": 0, "blank": 0, "extra": 0}
             for n in range(1, 97):
                 w = mg.well_name(n)
                 x0, y0 = LEFT + (n - 1) % 12 * TW, TOP + (n - 1) // 12 * (TH + PAD)
                 c, x = culture.get((plate, w)), done.get((date, plate, w))
-                if n not in tiles:
+                why = excluded.get((date, plate, w))
+                cant = x is not None and x.status == "cant_measure"
+                if why is not None or (cant and c is not None):
+                    if not why and cant and isinstance(x.reason, str):
+                        why = x.reason
+                    text, col = ("excluded: " + why) if why else "excluded", "#C00000"
+                    count["blank"] += 1
+                elif (date, plate, w) in extra:
+                    text = f"{a.also_label} only: {extra[(date, plate, w)]}".rstrip(": ")
+                    col = "#C00000"
+                    count["extra"] += 1
+                elif n not in tiles:
                     text, col = "no photo", "#888888"
                 elif x is None:
                     text, col = "not reviewed", "#888888"
-                elif x.status == "cant_measure":
-                    text, col = "can't measure", "#C00000"
-                    count["blank"] += c is not None
+                elif cant:                      # an empty well nobody planted
+                    text, col = "can't measure", "#888888"
                 else:
                     area = x.total_mm2
                     text = f"{area:.2f} mm²"
@@ -95,14 +150,17 @@ def main():
                     sheet.paste(Image.fromarray(tiles[n]), (x0, y0 + PAD))
                 d.rectangle([x0, y0 + PAD, x0 + TW - 1, y0 + PAD + TH - 1],
                             outline=col if col in ("#C00000", "#D97700") else "#CCCCCC",
-                            width=7 if col in ("#C00000", "#D97700") else 1)
-                d.text((x0 + 4, y0 + 4), f"{w}  {c or 'empty'}  {text}", fill=col, font=mid)
+                            width={"#C00000": 14, "#D97700": 7}.get(col, 1))
+                d.text((x0 + 4, y0 + 4), fit(d, f"{w}  {c or 'empty'}  {text}", mid, TW - 10),
+                       fill=col, font=mid)
             for k, row in enumerate(mg.ROWS):
                 d.text((10, TOP + PAD + k * (TH + PAD) + TH // 2 - 25), row, fill="black", font=big)
             for k in range(12):
                 d.text((LEFT + k * TW + TW // 2 - 20, 66), str(k + 1), fill="black", font=big)
             d.text((LEFT, 6), f"Plate {plate}, {label(date)} ({date}): {count['measured']} planted wells "
-                   f"measured, {count['blank']} can't measure", fill="black", font=big)
+                   f"measured, {count['blank']} excluded (red box)"
+                   + (f", {count['extra']} more excluded in {a.also_label} only" if count["extra"] else ""),
+                   fill="black", font=big)
             sheet.save(out / f"{date}_plate_{plate}.jpg", quality=82)
             print(f"{date} plate {plate}: {count}", flush=True)
     print(f"saved in {out}")
