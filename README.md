@@ -1,4 +1,4 @@
-# Gametophyte pipeline
+# Gametophyte growth rates measurement pipeline
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25364451.svg)](https://doi.org/10.5281/zenodo.25364451)
 
